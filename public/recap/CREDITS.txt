@@ -1,0 +1,5 @@
+Narration in this folder was generated with the "indic-tiny-tts-bengali" text-to-speech model (female voice)
+by sulabhkatiyar, licensed under CC BY 4.0. The recordings were trimmed and levelled.
+Model:   https://huggingface.co/sulabhkatiyar/indic-tiny-tts-bengali
+Licence: https://creativecommons.org/licenses/by/4.0/
+Voice data: Rasa dataset by AI4Bharat (CC BY 4.0), https://huggingface.co/datasets/ai4bharat/Rasa

@@ -36,7 +36,7 @@ export const mixSoundtrack = async ({ duration, voice }: Pick<Recap, 'duration' 
   backing.start();
 
   const speech = ctx.createGain();
-  speech.gain.value = 1.25;
+  speech.gain.value = 1;
   speech.connect(ctx.destination);
   voice.forEach(({ file, at, seconds, start }) => {
     const source = ctx.createBufferSource();
