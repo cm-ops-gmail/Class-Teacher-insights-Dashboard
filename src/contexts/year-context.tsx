@@ -13,7 +13,7 @@ interface YearContextType {
 const YearContext = createContext<YearContextType | undefined>(undefined);
 
 export const YearProvider = ({ children }: { children: ReactNode }) => {
-  const [selectedYear, setSelectedYear] = useState<Year>('2025');
+  const [selectedYear, setSelectedYear] = useState<Year>('2026');
 
   useEffect(() => {
     const storedYear = localStorage.getItem('selectedYear') as Year | null;

@@ -3,10 +3,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Dashboard from "@/app/dashboard";
 import { Loader } from "lucide-react";
+import CentralDashboard from "@/app/central-dashboard-client";
 
-export default function ProtectedDashboard() {
+export default function ProtectedCentralDashboard() {
   const router = useRouter();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -30,8 +30,6 @@ export default function ProtectedDashboard() {
   }
 
   if (!isAuthenticated) {
-    // This will be shown briefly before the redirect happens.
-    // Or if the redirect somehow fails.
     return (
       <div className="flex h-screen items-center justify-center">
         <p>Redirecting to login...</p>
@@ -39,5 +37,5 @@ export default function ProtectedDashboard() {
     );
   }
 
-  return <Dashboard />;
+  return <CentralDashboard />;
 }

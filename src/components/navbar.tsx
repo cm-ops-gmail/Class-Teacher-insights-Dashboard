@@ -20,7 +20,7 @@ const Navbar = ({ children }: NavbarProps) => {
     <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-sm">
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
         <div className="flex items-center gap-4">
-          <Link href="/central-dashboard" passHref>
+          <Link href="/" passHref>
              <Logo />
           </Link>
           <Tabs value={selectedYear} onValueChange={(value) => setSelectedYear(value as '2025' | '2026')}>
@@ -31,13 +31,13 @@ const Navbar = ({ children }: NavbarProps) => {
           </Tabs>
         </div>
         <div className="flex items-center gap-2">
-           <Link href="/central-dashboard" passHref>
+           <Link href="/" passHref>
              <Button variant="ghost">
                 <Combine className="mr-2 h-4 w-4" />
                 Central Dashboard
              </Button>
            </Link>
-           <Link href="/" passHref>
+           <Link href="/fb-dashboard" passHref>
              <Button variant="ghost">
                 <Home className="mr-2 h-4 w-4" />
                 FB Dashboard
