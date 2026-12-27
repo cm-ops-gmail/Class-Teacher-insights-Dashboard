@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
+import AuthGate from "@/components/auth-gate";
 import { YearProvider } from "@/contexts/year-context";
 
 export const metadata: Metadata = {
@@ -26,7 +27,7 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased h-full">
         <YearProvider>
-            {children}
+            <AuthGate>{children}</AuthGate>
         </YearProvider>
         <Toaster />
       </body>

@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Award, Clock, Star, Users, TrendingUp, LogOut, Info, Columns, X, Calendar, AlertTriangle } from 'lucide-react';
 import Navbar from '@/components/navbar';
-import { useRouter } from 'next/navigation';
+import { authFetch, signOut } from '@/lib/auth-client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
@@ -108,7 +108,6 @@ export default function CentralDashboard() {
   const [appData, setAppData] = useState<AppClassEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
-  const router = useRouter();
   const { selectedYear } = useYear();
 
   const [globalFilter, setGlobalFilter] = useState("");
@@ -155,8 +154,8 @@ export default function CentralDashboard() {
 
       try {
         const [fbResponse, appResponse] = await Promise.all([
-          fetch('/api/sheet', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sheetUrl: url }) }),
-          fetch('/api/app-sheet', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sheetUrl: url }) })
+          authFetch('/api/sheet', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sheetUrl: url }) }),
+          authFetch('/api/app-sheet', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sheetUrl: url }) })
         ]);
 
         if (!fbResponse.ok || !appResponse.ok) {
@@ -352,10 +351,7 @@ export default function CentralDashboard() {
     setShowEndCalendar(false);
   };
   
-  const handleLogout = () => {
-    localStorage.removeItem("dashboard_session");
-    router.replace("/login");
-  };
+  const handleLogout = signOut;
 
   const hasActiveFilters =
     startDate !== undefined ||

@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Award, Clock, Star, Users, LogOut, Package, Info, User, X, BarChart, BookOpen, TrendingUp, Presentation } from 'lucide-react';
 import Navbar from '@/components/navbar';
-import { useRouter } from 'next/navigation';
+import { authFetch, signOut } from '@/lib/auth-client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -98,17 +98,10 @@ export default function TeacherProfilePage() {
   const [teacherImages, setTeacherImages] = useState<{ [key: string]: string }>({});
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
-  const router = useRouter();
   const [selectedTeachers, setSelectedTeachers] = useState<string[]>([]);
   const { selectedYear } = useYear();
 
   useEffect(() => {
-    const session = localStorage.getItem('dashboard_session');
-    if (!session) {
-      router.replace('/login');
-      return;
-    }
-
     const handleImport = async () => {
       setIsLoading(true);
       const url = selectedYear === '2026' 
@@ -129,17 +122,17 @@ export default function TeacherProfilePage() {
 
       try {
         const [fbResponse, appResponse, imagesResponse] = await Promise.all([
-            fetch('/api/sheet', {
+            authFetch('/api/sheet', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ sheetUrl: url }),
             }),
-            fetch('/api/app-sheet', {
+            authFetch('/api/app-sheet', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ sheetUrl: url }),
             }),
-             fetch('/api/teacher-images', {
+             authFetch('/api/teacher-images', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ sheetUrl: url }),
@@ -332,10 +325,7 @@ export default function TeacherProfilePage() {
     return stats;
   }, [selectedTeachers, combinedData, teacherImages]);
   
-  const handleLogout = () => {
-    localStorage.removeItem('dashboard_session');
-    router.replace('/login');
-  };
+  const handleLogout = signOut;
   
   const isAnyTeacherSelected = selectedTeachers.length > 0;
 

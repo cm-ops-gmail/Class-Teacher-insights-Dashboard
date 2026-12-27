@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { TeacherPerformanceCharts } from "@/components/dashboard/teacher-performance-charts";
 import Navbar from "@/components/navbar";
-import { useRouter } from "next/navigation";
+import { authFetch, signOut } from "@/lib/auth-client";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -105,7 +105,6 @@ export default function AppDashboard() {
   const [data, setData] = useState<AppClassEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
-  const router = useRouter();
   const { selectedYear } = useYear();
 
   const [globalFilter, setGlobalFilter] = useState("");
@@ -154,7 +153,7 @@ export default function AppDashboard() {
       }
       
       try {
-        const response = await fetch("/api/app-sheet", {
+        const response = await authFetch("/api/app-sheet", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sheetUrl: url }),
@@ -466,10 +465,7 @@ export default function AppDashboard() {
 
   const isFiltered = hasActiveFilters;
 
-  const handleLogout = () => {
-    localStorage.removeItem("dashboard_session");
-    router.replace("/login");
-  };
+  const handleLogout = signOut;
 
 
   return (

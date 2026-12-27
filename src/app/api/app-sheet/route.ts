@@ -1,6 +1,7 @@
 
 import { google } from "googleapis";
 import { NextResponse } from "next/server";
+import { denyUnlessSignedIn } from "@/lib/auth-server";
 import type { AppClassEntry } from "@/lib/definitions";
 
 // Function to parse spreadsheet URL
@@ -15,6 +16,9 @@ const normalizeHeader = (header: string): string => {
 }
 
 export async function POST(request: Request) {
+  const denied = denyUnlessSignedIn(request);
+  if (denied) return denied;
+
   try {
     const { sheetUrl } = await request.json();
 

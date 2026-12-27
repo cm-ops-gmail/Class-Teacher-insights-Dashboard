@@ -1,6 +1,7 @@
 
 import { google } from "googleapis";
 import { NextResponse } from "next/server";
+import { denyUnlessSignedIn } from "@/lib/auth-server";
 
 function getSheetId(url: string): string | null {
   const match = /\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/.exec(url);
@@ -8,6 +9,9 @@ function getSheetId(url: string): string | null {
 }
 
 export async function POST(request: Request) {
+  const denied = denyUnlessSignedIn(request);
+  if (denied) return denied;
+
   try {
     const { sheetUrl } = await request.json();
 
