@@ -13,11 +13,10 @@ import { NextResponse } from "next/server";
 export const DOMAIN = "10minuteschool.com";
 export const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
 
-// Neither of these is secret: the key can check an Ops Hub pass but not make one.
+// Not secret.
 export const GOOGLE_CLIENT_ID =
   process.env.GOOGLE_CLIENT_ID || "298426571479-a7o2k7s4l5bp0i3ipnqrr9rr4bq7u4tu.apps.googleusercontent.com";
-const OPS_HUB_PUBLIC_KEY =
-  process.env.OPS_HUB_PUBLIC_KEY || "MCowBQYDK2VwAyEAgwsNetinMDw0ddG2AIDAmJe7isLgK70uE9JXloBMkeM=";
+const OPS_HUB_URL = process.env.OPS_HUB_URL || "https://tenms-ops-hub.vercel.app";
 
 /** `next dev` on your own computer needs no login. Never true on the website. */
 export const isLocalDev = process.env.NODE_ENV === "development";
@@ -56,9 +55,24 @@ function toUser(claims: any): User {
   return { email, name: claims.name || email.split("@")[0] };
 }
 
+let hubKey: { key: crypto.KeyObject; at: number } | null = null;
+
+/** Ops Hub's public key, read from Ops Hub. It can check a pass but not make one. */
+async function opsHubKey(fresh: boolean): Promise<Key> {
+  if (fresh || !hubKey || Date.now() - hubKey.at > 10 * 60 * 1000) {
+    const response = await fetch(`${OPS_HUB_URL}/api/public-key`, { cache: "no-store" });
+    if (!response.ok) throw new Error(`Ops Hub gave no key (${response.status})`);
+    const { publicKey } = await response.json();
+    hubKey = { key: crypto.createPublicKey({ key: Buffer.from(publicKey, "base64"), format: "der", type: "spki" }), at: Date.now() };
+  }
+  return { key: hubKey.key, alg: "EdDSA", hash: null };
+}
+
 export async function userFromPass(pass: string, host: string | null): Promise<User> {
-  const key = crypto.createPublicKey({ key: Buffer.from(OPS_HUB_PUBLIC_KEY, "base64"), format: "der", type: "spki" });
-  const claims = await openToken(pass, () => ({ key, alg: "EdDSA", hash: null }));
+  const claims = await openToken(pass, () => opsHubKey(false)).catch((e) => {
+    if (e.message !== "wrong signature") throw e;
+    return openToken(pass, () => opsHubKey(true)); // Ops Hub may have a new key
+  });
   if (claims.iss !== "ops-hub" || new URL(claims.aud).host !== host) throw new Error("a pass for another place");
   return toUser(claims);
 }
