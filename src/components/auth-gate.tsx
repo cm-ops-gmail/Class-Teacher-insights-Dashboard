@@ -26,28 +26,39 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    let done = false;
-    const askGoogle = () => { if (!done) { done = true; setState("google"); } };
+    let done = false; // signed in, or signing in with a pass
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const onSignedOut = () => setState("google");
     window.addEventListener(SIGNED_OUT, onSignedOut);
 
+    // Ask Ops Hub who this is. If the page around us is something else, nobody answers.
+    const askOpsHub = () => window.parent.postMessage({ type: "ops-hub:hello" }, "*");
     const onMessage = (e: MessageEvent) => {
       if (done || e.source !== window.parent || e.data?.type !== "ops-hub:pass") return;
       done = true;
-      enter({ pass: e.data.pass }).catch(() => setState("google"));
+      enter({ pass: e.data.pass }).catch((error) => {
+        console.warn("Ops Hub login:", error);
+        if (++tries < 3) {
+          done = false;
+          askOpsHub(); // once more, with a new pass
+        } else setState("google");
+      });
     };
-    let timer: ReturnType<typeof setTimeout> | undefined;
 
     if (process.env.NODE_ENV === "development" || restoreSession()) {
       done = true;
       setState("in");
     } else if (isInsideFrame()) {
-      // Ask Ops Hub who this is. If the page around us is something else, nobody answers.
       window.addEventListener("message", onMessage);
-      window.parent.postMessage({ type: "ops-hub:hello" }, "*");
-      timer = setTimeout(askGoogle, 5000);
+      askOpsHub();
+      // Slow or no answer: show Google's button, ask again, and still take the answer when it comes.
+      timer = setTimeout(() => {
+        setState((now) => (now === "checking" ? "google" : now));
+        if (!done) askOpsHub();
+      }, 5000);
     } else {
-      askGoogle();
+      setState("google");
     }
     return () => {
       done = true;
