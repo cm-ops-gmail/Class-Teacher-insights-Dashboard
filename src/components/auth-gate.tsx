@@ -5,14 +5,8 @@ import { Loader } from "lucide-react";
 import Logo from "@/components/logo";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { isInsideFrame, restoreSession, setSession, SIGNED_OUT } from "@/lib/auth-client";
-import { backFromGoogle, goToGoogle } from "@/lib/google-redirect";
 
 type State = "checking" | "google" | "in";
-
-const explain = (e: unknown) =>
-  (e as Error).message === "outsider"
-    ? "Only @10minuteschool.com accounts can sign in."
-    : "Sign-in did not work. Please try again.";
 
 /** Shows the dashboard only to people who are signed in. */
 export default function AuthGate({ children }: { children: React.ReactNode }) {
@@ -53,14 +47,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       window.parent.postMessage({ type: "ops-hub:hello" }, "*");
       timer = setTimeout(askGoogle, 5000);
     } else {
-      try {
-        const credential = backFromGoogle();
-        if (credential) enter({ credential }).catch((e) => { setError(explain(e)); askGoogle(); });
-        else askGoogle();
-      } catch (e) {
-        setError(explain(e));
-        askGoogle();
-      }
+      askGoogle();
     }
     return () => {
       done = true;
@@ -91,7 +78,9 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
             onError={setError}
             onCredential={(credential) => {
               setError("");
-              enter({ credential }).catch((e) => setError(explain(e)));
+              enter({ credential }).catch((e) => setError(e.message === "outsider"
+                ? "Only @10minuteschool.com accounts can sign in."
+                : "Sign-in did not work. Please try again."));
             }}
           />
           {error && <p role="alert" className="mt-4 text-center text-sm text-red-400">{error}</p>}
@@ -103,7 +92,6 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
 function GoogleButton({ onCredential, onError }: { onCredential: (credential: string) => void; onError: (text: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
-  const [clientId, setClientId] = useState("");
   const handlers = useRef({ onCredential, onError });
   handlers.current = { onCredential, onError };
 
@@ -111,8 +99,6 @@ function GoogleButton({ onCredential, onError }: { onCredential: (credential: st
     let gone = false;
     (async () => {
       const { clientId } = await (await fetch("/api/login")).json();
-      if (gone) return;
-      setClientId(clientId);
       if (!(window as any).google?.accounts?.id) {
         await new Promise((resolve, reject) => {
           const script = document.createElement("script");
@@ -127,7 +113,9 @@ function GoogleButton({ onCredential, onError }: { onCredential: (credential: st
       id.initialize({
         client_id: clientId,
         hd: "10minuteschool.com",
-        use_fedcm_for_button: false, // Chrome's own dialog can fail without a word; use Google's window
+        // Chrome's own account box on click, so a blocked pop-up window can't stop it.
+        // Inside another page Chrome does not allow that box, so Google's window is used there.
+        use_fedcm_for_button: !isInsideFrame(),
         callback: (r: { credential: string }) => handlers.current.onCredential(r.credential),
       });
       id.renderButton(box.current, { theme: "outline", size: "large", width: 280 });
@@ -135,14 +123,5 @@ function GoogleButton({ onCredential, onError }: { onCredential: (credential: st
     return () => { gone = true; };
   }, []);
 
-  return (
-    <>
-      <div ref={box} className="flex min-h-11 justify-center" />
-      {clientId && !isInsideFrame() && (
-        <button type="button" onClick={() => goToGoogle(clientId)} className="mt-4 w-full text-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
-          Button not working? Sign in on this page instead
-        </button>
-      )}
-    </>
-  );
+  return <div ref={box} className="flex min-h-11 justify-center" />;
 }
